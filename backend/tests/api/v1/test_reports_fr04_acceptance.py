@@ -25,7 +25,7 @@ fixture tự xóa report + blacklist_entity + user (và scan_request/result
 nếu có, ở AT-04-8) sau khi test xong, dù pass hay fail.
 """
 import uuid
-
+import secrets
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
@@ -50,7 +50,7 @@ def make_user(db_session: Session):
 
     def _make(display_name: str = "Test User") -> AppUser:
         user = AppUser(
-            phone_number=f"+849{uuid.uuid4().hex[:8]}",
+            phone_number=f"+849{''.join(str(secrets.randbelow(10)) for _ in range(8))}",
             display_name=display_name,
             is_active=True,
         )
@@ -141,7 +141,7 @@ class TestAT04_1_FirstReport:
         self, make_user, monkeypatch, db_session, cleanup_blacklist
     ):
         user = make_user()
-        phone = f"+8490{uuid.uuid4().hex[:7]}"
+        phone = f"+8490{''.join(str(secrets.randbelow(10)) for _ in range(7))}"
         cleanup_blacklist(EntityType.PHONE, phone)
 
         resp = _report(monkeypatch, user, "PHONE", phone)
@@ -177,7 +177,7 @@ class TestAT04_3_DuplicateBySameUser:
         self, make_user, monkeypatch, db_session, cleanup_blacklist
     ):
         user = make_user()
-        phone = f"+8491{uuid.uuid4().hex[:7]}"
+        phone = f"+8491{''.join(str(secrets.randbelow(10)) for _ in range(7))}"
         cleanup_blacklist(EntityType.PHONE, phone)
 
         first = _report(monkeypatch, user, "PHONE", phone)
@@ -207,7 +207,7 @@ class TestAT04_5_RateLimit:
         self, make_user, monkeypatch, db_session, cleanup_blacklist
     ):
         user = make_user()
-        phones = [f"+8492{uuid.uuid4().hex[:7]}" for _ in range(6)]
+        phones = [f"+8492{''.join(str(secrets.randbelow(10)) for _ in range(7))}" for _ in range(6)]
         for p in phones:
             cleanup_blacklist(EntityType.PHONE, p)
 
@@ -224,7 +224,7 @@ class TestAT04_6_PhoneFormatsNormalize:
     def test_three_formats_same_phone_by_three_users_merge_to_one_e164(
         self, make_user, monkeypatch, db_session, cleanup_blacklist
     ):
-        raw_digits = f"90{uuid.uuid4().hex[:7]}"[:9]  # 9 chữ số sau đầu số
+        raw_digits = f"90{''.join(str(secrets.randbelow(10)) for _ in range(7))}"[:9]  # 9 chữ số sau đầu số
         formats = [f"0{raw_digits}", f"+84{raw_digits}", f"84{raw_digits}"]
         e164 = f"+84{raw_digits}"
         cleanup_blacklist(EntityType.PHONE, e164)
@@ -244,8 +244,8 @@ class TestAT04_7_MyReports:
         user_a = make_user("A")
         user_b = make_user("B")
 
-        _report(monkeypatch, user_a, "PHONE", f"+8493{uuid.uuid4().hex[:7]}")
-        _report(monkeypatch, user_b, "PHONE", f"+8493{uuid.uuid4().hex[:7]}")
+        _report(monkeypatch, user_a, "PHONE", f"+8493{''.join(str(secrets.randbelow(10)) for _ in range(7))}")
+        _report(monkeypatch, user_b, "PHONE", f"+8493{''.join(str(secrets.randbelow(10)) for _ in range(7))}")
 
         _login_as(monkeypatch, user_a)
         resp = client.get("/api/v1/reports", headers={"X-Device-Uid": "test-device"})
@@ -263,7 +263,7 @@ class TestAT04_8_AutoActiveCappedAtNghiNgoInFR01:
     def test_scan_after_auto_active_caps_at_nghi_ngo(
         self, make_user, monkeypatch, db_session, cleanup_blacklist, cleanup_device_scans
     ):
-        phone = f"+8494{uuid.uuid4().hex[:7]}"
+        phone = f"+8494{''.join(str(secrets.randbelow(10)) for _ in range(7))}"
         cleanup_blacklist(EntityType.PHONE, phone)
 
         for _ in range(3):
